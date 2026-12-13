@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Step-Into-the-Tide</title>
+<link rel='stylesheet' href='style.css'>
+<style>
+.stage{position:relative;display:inline-block;max-width:100%}
+#walk{position:absolute;left:3px;top:3px;width:calc(100% - 6px);height:calc(100% - 6px);max-width:none;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none}
+.hint{font-size:14px;color:#0b3d57;margin:6px 0 0}
+</style>
+</head>
+<body>
+<h1>Step-Into-the-Tide</h1>
+<p>A year in the Firth of Forth. Slide through the days, and walk Birb on the sand with WASD or the arrow keys.</p>
+<div class='stage'>
+<canvas id='shore' width='640' height='360'></canvas>
+<canvas id='walk' width='640' height='360'></canvas>
+</div>
+<p class='hint'>Walk on the sand. Footprints fade fast where the tide is wet.</p>
+<div class='slider-row'>
+<input type='range' id='day' min='0' max='364' value='0'>
+</div>
+<script src='data-weather.js'></script>
+<script src='main.js'></script>
+<script>
+(function(){
+var cv=document.getElementById('walk');var g=cv.getContext('2d');
+var W=cv.width,H=cv.height;
+var x=520,y=300,dir=1,moving=false,walked=0,foot=0,prints=[],keys={},last=0;
+var SPEED=110;
+var MOVE=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright',' '];
+document.addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(MOVE.indexOf(k)>=0){keys[k]=true;e.preventDefault();}});
+document.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+window.addEventListener('blur',function(){keys={};});
+
+// hand-drawn white chicken: no emoji font needed, so it never shows as an empty box
+function drawBirb(ts,bob){
+var s=moving?Math.sin(ts/70):0;
+g.save();g.translate(x,y+bob);g.scale(dir,1);
+g.strokeStyle='#e08a1e';g.lineWidth=2;g.beginPath();
+g.moveTo(-4,12);g.lineTo(-4+s*3,20);g.moveTo(4,12);g.lineTo(4-s*3,20);g.stroke();
+g.strokeStyle='#5a4a3a';g.lineWidth=1.5;
+g.fillStyle='#ffffff';g.beginPath();g.ellipse(0,2,13,10,0,0,Math.PI*2);g.fill();g.stroke();
+g.fillStyle='#ffffff';g.beginPath();g.moveTo(-11,-1);g.lineTo(-19,-7);g.lineTo(-17,3);g.closePath();g.fill();g.stroke();
+g.fillStyle='#e6e0d4';g.beginPath();g.ellipse(-2,3+s*1.5,8,5,-0.2,0,Math.PI*2);g.fill();g.stroke();
+g.fillStyle='#ffffff';g.beginPath();g.arc(9,-8,7,0,Math.PI*2);g.fill();g.stroke();
+g.fillStyle='#d9342b';g.beginPath();g.arc(8,-15,3,0,Math.PI*2);g.arc(12,-15,2.5,0,Math.PI*2);g.fill();
+g.beginPath();g.arc(14,-3,2,0,Math.PI*2);g.fill();
+g.fillStyle='#f0a020';g.beginPath();g.moveTo(15,-9);g.lineTo(22,-7);g.lineTo(15,-5);g.closePath();g.fill();
+g.fillStyle='#111';g.beginPath();g.arc(11,-9,1.4,0,Math.PI*2);g.fill();
+g.restore();
+}
+
+function frame(ts){
+var dt=last?Math.min(0.05,(ts-last)/1000):0;last=ts;
+var dx=0,dy=0;
+if(keys.a||keys.arrowleft)dx-=1;
+if(keys.d||keys.arrowright)dx+=1;
+if(keys.w||keys.arrowup)dy-=1;
+if(keys.s||keys.arrowdown)dy+=1;
+moving=(dx!==0||dy!==0);
+if(moving){
+var len=Math.sqrt(dx*dx+dy*dy);
+var nx=Math.max(12,Math.min(W-12,x+dx/len*SPEED*dt));
+var ny=Math.max(246,Math.min(342,y+dy/len*SPEED*dt));
+var d=Math.hypot(nx-x,ny-y);
+x=nx;y=ny;
+if(dx<0)dir=-1;else if(dx>0)dir=1;
+walked+=d;
+if(walked>=15){walked=0;foot=1-foot;prints.push({x:x+(foot?-6:6),y:y+8,life:1});if(prints.length>240)prints.shift();}
+}
+for(var i=prints.length-1;i>=0;i--){var p=prints[i];p.life-=dt*(p.y<262?0.5:0.06);if(p.life<=0)prints.splice(i,1);}
+g.clearRect(0,0,W,H);
+for(var j=0;j<prints.length;j++){var q=prints[j];g.fillStyle='rgba(95,70,40,'+(0.55*q.life).toFixed(3)+')';g.beginPath();g.ellipse(q.x,q.y,3,2,0,0,Math.PI*2);g.fill();}
+g.fillStyle='rgba(0,0,0,0.2)';g.beginPath();g.ellipse(x,y+20,14,4,0,0,Math.PI*2);g.fill();
+var bob=moving?-Math.abs(Math.sin(ts/90))*4:0;
+drawBirb(ts,bob);
+requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
